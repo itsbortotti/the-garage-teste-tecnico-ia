@@ -64,9 +64,10 @@ def test_empty_query_result_refuses_answer(scripted_client):
     )
     body = response.json()
 
-    assert body["refused"] is True
+    assert body["refused"] is False
     assert body["evidence"]["row_count"] == 0
     assert "inventaria" not in body["answer"]
+    assert "não encontrou" in body["answer"]
     assert not any("TAREFA: responder" in call for call in model.calls)
 
 

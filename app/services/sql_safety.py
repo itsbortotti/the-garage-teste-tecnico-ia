@@ -57,7 +57,9 @@ def validate_select(sql: str, row_limit: int) -> str:
         raise UnsafeSQLError("A consulta contém operação que não é somente leitura.")
 
     lowered = sql.lstrip().lower()
-    if not (lowered.startswith("select") or lowered.startswith("with")):
+    # Um UNION pode começar com "(" quando cada SELECT está entre parênteses.
+    candidate = lowered.lstrip("(").lstrip()
+    if not (candidate.startswith("select") or lowered.startswith("with")):
         raise UnsafeSQLError("Somente consultas SELECT são permitidas.")
 
     if lowered.startswith("with") and "select" not in lowered:
@@ -67,7 +69,11 @@ def validate_select(sql: str, row_limit: int) -> str:
     if not tables:
         raise UnsafeSQLError("A consulta precisa ler ao menos uma tabela do domínio.")
 
-    unknown = [table for table in tables if table not in ALLOWED_TABLES]
+    cte_names = _cte_names(sql)
+    unknown = [
+        table for table in tables
+        if table not in ALLOWED_TABLES and table not in cte_names
+    ]
     if unknown:
         raise UnsafeSQLError(
             "A consulta referencia tabelas fora do domínio: " + ", ".join(unknown)
@@ -82,3 +88,101 @@ def validate_select(sql: str, row_limit: int) -> str:
         sql = f"{sql} LIMIT {row_limit}"
 
     return sql
+
+
+CTE_NAME = re.compile(
+    r"(?:\bwith\b|,)\s+([a-zA-Z_][\w]*)\s+as\s*\(",
+    re.IGNORECASE,
+)
+UNION_SPLIT = re.compile(r"\bunion(?:\s+all)?\b", re.IGNORECASE)
+
+
+def _cte_names(sql: str) -> set[str]:
+    if not sql.lstrip().lower().startswith("with"):
+        return set()
+    return {match.group(1).lower() for match in CTE_NAME.finditer(sql)}
+
+
+def prepare_sqlite_sql(sql: str) -> str:
+    """No SQLite, ORDER BY e LIMIT antes de UNION precisam ir para uma subconsulta."""
+    branches = _split_unions(sql)
+    if len(branches) < 2:
+        return sql
+
+    earlier_limited = False
+    pieces: list[str] = []
+    for index, (branch, connector) in enumerate(branches):
+        raw = branch.strip()
+        was_wrapped = _is_wrapped(raw)
+        piece = _unwrap(raw)
+        is_last = index == len(branches) - 1
+        limited = _has_order_or_limit(piece)
+        wrap = False
+        if not is_last and limited:
+            wrap = True
+            earlier_limited = True
+        elif is_last and limited and (was_wrapped or earlier_limited) and _has_order_by(piece):
+            wrap = True
+        if wrap and not piece.lower().startswith("select * from ("):
+            piece = f"SELECT * FROM ({piece})"
+        pieces.append(piece)
+        if connector:
+            pieces.append(connector)
+    return " ".join(pieces)
+
+
+def _has_order_by(sql: str) -> bool:
+    return bool(re.search(r"\border\s+by\b", sql, re.IGNORECASE))
+
+
+def _unwrap(sql: str) -> str:
+    text = sql.strip()
+    if text.startswith("(") and text.endswith(")"):
+        return text[1:-1].strip()
+    return text
+
+
+def _has_order_or_limit(sql: str) -> bool:
+    return bool(re.search(r"\b(order\s+by|limit)\b", sql, re.IGNORECASE))
+
+
+def _is_wrapped(sql: str) -> bool:
+    return sql.startswith("(") and sql.endswith(")")
+
+
+def _split_unions(sql: str) -> list[tuple[str, str]]:
+    """Separa os SELECTs de um UNION, ignorando texto dentro de aspas ou parênteses."""
+    parts: list[tuple[str, str]] = []
+    start = 0
+    depth = 0
+    quote = ""
+    index = 0
+    while index < len(sql):
+        char = sql[index]
+        if quote:
+            if char == quote:
+                quote = ""
+            index += 1
+            continue
+        if char in ("'", '"'):
+            quote = char
+            index += 1
+            continue
+        if char == "(":
+            depth += 1
+            index += 1
+            continue
+        if char == ")":
+            depth = max(0, depth - 1)
+            index += 1
+            continue
+        if depth == 0:
+            match = UNION_SPLIT.match(sql, index)
+            if match and (index == 0 or not sql[index - 1].isalnum()):
+                parts.append((sql[start:index], match.group(0)))
+                index = match.end()
+                start = index
+                continue
+        index += 1
+    parts.append((sql[start:], ""))
+    return parts
