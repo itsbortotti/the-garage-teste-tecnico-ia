@@ -1,78 +1,77 @@
-"""LLM local para desenvolvimento e testes sem chave paga.
+"""Modelo simulado para rodar a API sem chave de LLM.
 
-O mock ainda passa pelo mesmo pipeline: gera SQL, a consulta roda no banco
-e a resposta é montada só com as linhas devolvidas.
+Ele segue o mesmo caminho de um modelo real:
+1. transforma a pergunta em SQL;
+2. a consulta roda no banco;
+3. a resposta é montada só com as linhas devolvidas.
 """
-
-from __future__ import annotations
 
 import json
 import re
-from typing import Any
+import unicodedata
 
-from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
 
 class MockSalesChatModel(BaseChatModel):
-    """Modelo determinístico que cobre as perguntas típicas do teste."""
+    """Responde as perguntas comuns do teste com regras simples."""
 
     @property
     def _llm_type(self) -> str:
         return "mock-sales"
 
-    def _generate(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: CallbackManagerForLLMRun | None = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        prompt = "\n".join(_message_text(message) for message in messages)
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        prompt = "\n".join(str(message.content) for message in messages)
+
         if "TAREFA: gerar_sql" in prompt:
-            content = _sql_for_prompt(prompt)
+            content = build_sql(prompt)
         elif "TAREFA: responder" in prompt:
-            content = _answer_for_prompt(prompt)
+            content = build_answer(prompt)
         else:
             content = "Não foi possível processar a solicitação sem o contexto do banco."
-        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+
+        message = AIMessage(content=content)
+        return ChatResult(generations=[ChatGeneration(message=message)])
 
 
-def _message_text(message: BaseMessage) -> str:
-    content = message.content
-    if isinstance(content, str):
-        return content
-    return str(content)
-
-
-def _field(prompt: str, label: str) -> str:
+def read_field(prompt: str, label: str) -> str:
+    """Lê o valor que vem depois de um rótulo, como 'Pergunta: ...'."""
     match = re.search(rf"{label}:\s*(.*)", prompt)
-    return match.group(1).strip() if match else ""
+    if not match:
+        return ""
+    return match.group(1).strip()
 
 
-def _sql_for_prompt(prompt: str) -> str:
-    question = _field(prompt, "Pergunta").lower()
-    reference = _field(prompt, "Data de referencia") or _field(prompt, "Data de referência")
-    if not reference:
-        reference = "2025-03-02 10:00:00"
+def without_accents(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(char for char in decomposed if not unicodedata.combining(char)).lower()
 
-    week_start = _shift(prompt, "Inicio da ultima semana", "Início da última semana")
-    month_start = _shift(prompt, "Inicio do ultimo mes", "Início do último mês")
+
+def period_filter(prompt: str, question: str) -> str:
+    """Monta o filtro de data quando a pergunta fala em semana ou mês."""
+    reference = read_field(prompt, "Data de referência") or "2025-03-02 10:00:00"
+    question = without_accents(question)
 
     if "semana" in question:
-        start, end = week_start, reference
-    elif "mes" in question or "mês" in question:
-        start, end = month_start, reference
+        start = read_field(prompt, "Início da última semana")
+    elif "mes" in question:
+        start = read_field(prompt, "Início do último mês")
     else:
-        start, end = None, None
+        return ""
 
-    date_filter = ""
-    if start and end:
-        date_filter = f" WHERE s.sale_date >= '{start}' AND s.sale_date <= '{end}'"
+    if not start:
+        return ""
+    return f" WHERE s.sale_date >= '{start}' AND s.sale_date <= '{reference}'"
 
-    if "cliente" in question:
+
+def build_sql(prompt: str) -> str:
+    question = read_field(prompt, "Pergunta")
+    question_simple = without_accents(question)
+    date_filter = period_filter(prompt, question)
+
+    if "cliente" in question_simple:
         return (
             "SELECT c.name AS customer_name, SUM(s.quantity) AS quantity_sold, "
             "SUM(s.total_amount) AS revenue "
@@ -82,7 +81,7 @@ def _sql_for_prompt(prompt: str) -> str:
             "ORDER BY quantity_sold DESC, revenue DESC"
         )
 
-    if "categoria" in question:
+    if "categoria" in question_simple:
         return (
             "SELECT p.category, SUM(s.quantity) AS quantity_sold, "
             "SUM(s.total_amount) AS revenue "
@@ -92,18 +91,17 @@ def _sql_for_prompt(prompt: str) -> str:
             "ORDER BY quantity_sold DESC, revenue DESC"
         )
 
-    if any(term in question for term in ("faturamento", "receita", "revenue")):
-        where = date_filter.replace(" WHERE ", " WHERE ") if date_filter else ""
+    if any(word in question_simple for word in ("faturamento", "receita", "revenue")):
         return (
             "SELECT SUM(s.total_amount) AS revenue, SUM(s.quantity) AS quantity_sold, "
             "COUNT(*) AS sales_count FROM sales s"
-            f"{where}"
+            f"{date_filter}"
         )
 
-    if any(term in question for term in ("quantas vendas", "quantidade de vendas", "total de vendas")):
+    if any(word in question_simple for word in ("quantas vendas", "quantidade de vendas", "total de vendas")):
         return f"SELECT COUNT(*) AS sales_count FROM sales s{date_filter}"
 
-    # Padrão: ranking de produtos por quantidade vendida.
+    # Caso mais comum: ranking de produtos pela quantidade vendida.
     return (
         "SELECT p.name AS product_name, p.sku, SUM(s.quantity) AS quantity_sold, "
         "SUM(s.total_amount) AS revenue "
@@ -114,21 +112,14 @@ def _sql_for_prompt(prompt: str) -> str:
     )
 
 
-def _shift(prompt: str, *labels: str) -> str:
-    for label in labels:
-        value = _field(prompt, label)
-        if value:
-            return value
-    return ""
+def build_answer(prompt: str) -> str:
+    question = read_field(prompt, "Pergunta")
+    match = re.search(r"Resultado JSON:\s*(\[.*\])", prompt, re.DOTALL)
 
-
-def _answer_for_prompt(prompt: str) -> str:
-    question = _field(prompt, "Pergunta")
-    result_match = re.search(r"Resultado JSON:\s*(\[.*\])", prompt, re.DOTALL)
-    rows: list[dict] = []
-    if result_match:
+    rows = []
+    if match:
         try:
-            rows = json.loads(result_match.group(1))
+            rows = json.loads(match.group(1))
         except json.JSONDecodeError:
             rows = []
 
@@ -139,26 +130,32 @@ def _answer_for_prompt(prompt: str) -> str:
         )
 
     first = rows[0]
+
     if "product_name" in first:
         return (
             f"Com base nas vendas consultadas, o destaque é {first['product_name']} "
             f"com {first.get('quantity_sold')} unidades."
         )
+
     if "customer_name" in first:
         return (
             f"Com base nas vendas consultadas, o cliente em destaque é {first['customer_name']} "
             f"com {first.get('quantity_sold')} unidades."
         )
+
     if "category" in first:
         return (
             f"Com base nas vendas consultadas, a categoria em destaque é {first['category']} "
             f"com {first.get('quantity_sold')} unidades."
         )
-    if "revenue" in first and "product_name" not in first:
+
+    if "revenue" in first:
+        count = first.get("sales_count", first.get("quantity_sold"))
         return (
             f"Com base nas vendas consultadas, a receita no recorte pedido é {first.get('revenue')} "
-            f"em {first.get('sales_count', first.get('quantity_sold'))} registros."
+            f"em {count} registros."
         )
+
     if "sales_count" in first:
         return f"Com base nas vendas consultadas, há {first['sales_count']} vendas no recorte pedido."
 
