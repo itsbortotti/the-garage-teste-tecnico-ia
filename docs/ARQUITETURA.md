@@ -124,7 +124,7 @@ O modelo é impedido de responder sem o banco em vários pontos:
 
 **Dois passos, em vez de um agente livre.** Primeiro o modelo gera o SQL. Depois ele responde com o resultado. Esse caminho é mais fácil de acompanhar do que um agente que decide sozinho o que fazer.
 
-**Modelo simulado por padrão.** Com `LLM_PROVIDER=mock`, a API roda sem chave. O simulado cobre as perguntas comuns do teste. Para perguntas abertas, o ideal é usar Groq, Ollama ou OpenAI.
+**ChatGPT por padrão.** Com `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4.1-mini`, a API usa o ChatGPT. A chave fica só na variável `OPENAI_API_KEY`, fora do repositório. O modo `mock` continua disponível para rodar sem chave e para os testes.
 
 **PostgreSQL e SQLite.** O banco principal é o PostgreSQL, porque o arquivo de dados foi feito para ele. O SQLite existe para rodar a API sem Docker.
 

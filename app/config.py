@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg2://sales:sales@localhost:5432/sales"
 
     # mock | groq | ollama | openai
-    llm_provider: str = "mock"
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_provider: str = "openai"
+    llm_model: str = "gpt-4.1-mini"
     llm_temperature: float = 0.0
 
     groq_api_key: str = ""
