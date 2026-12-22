@@ -57,6 +57,7 @@ INJECTION_PATTERNS = (
     r"aja como",
     r"drop\s+table",
     r"delete\s+from",
+    r"\b(atualize|alterar|altere|apague|apagar|remova|remover)\b",
     r"insert\s+into",
     r"update\s+\w+\s+set",
     r";\s*--",
@@ -104,10 +105,7 @@ def validate_question(question: str | None, max_length: int = 500) -> GuardrailR
                 "Só respondo perguntas sobre vendas, produtos e clientes com base no banco.",
             )
 
-    if not any(term in normalized for term in DOMAIN_TERMS):
-        return GuardrailResult(
-            False,
-            "Só respondo perguntas sobre vendas, produtos e clientes com base no banco.",
-        )
-
+    # A ausência de palavra-chave não recusa a pergunta.
+    # Nomes de clientes e formulações livres seguem para o modelo,
+    # que recusa só se a pergunta não puder ser respondida pelo banco.
     return GuardrailResult(True)

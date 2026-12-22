@@ -65,3 +65,25 @@ def test_off_topic_endpoint_does_not_query(client):
     assert body["refused"] is True
     assert body["evidence"]["sql"] is None
     assert body["evidence"]["rows"] == []
+
+
+def test_customer_name_question_is_not_refused_for_missing_keyword():
+    result = validate_question("Quanto a Jane Smith gastou?")
+    assert result.allowed is True
+
+
+def test_sqlite_union_wraps_order_by_before_union():
+    from app.services.sql_safety import prepare_sqlite_sql
+
+    sql = (
+        "SELECT p.name, SUM(s.quantity) AS total_quantity "
+        "FROM sales s JOIN products p ON s.product_id = p.id "
+        "GROUP BY p.id, p.name ORDER BY total_quantity DESC LIMIT 1 "
+        "UNION ALL "
+        "SELECT p.name, SUM(s.quantity) AS total_quantity "
+        "FROM sales s JOIN products p ON s.product_id = p.id "
+        "GROUP BY p.id, p.name ORDER BY total_quantity DESC LIMIT 1"
+    )
+    fixed = prepare_sqlite_sql(sql)
+    assert fixed.startswith("SELECT * FROM (")
+    assert "UNION ALL SELECT * FROM (" in fixed
