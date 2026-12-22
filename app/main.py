@@ -1,6 +1,19 @@
 """Ponto de entrada da API FastAPI."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+
+from app.database import get_engine
+from app.seed import prepare_database
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # SQLite local e bancos vazios recebem o dump. PostgreSQL já populado só é conferido.
+    prepare_database(get_engine())
+    yield
+
 
 app = FastAPI(
     title="API de insights de vendas",
@@ -9,6 +22,7 @@ app = FastAPI(
         "com recuperação obrigatória no banco."
     ),
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 
