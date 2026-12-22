@@ -77,9 +77,9 @@ ANSWER_PROMPT = ChatPromptTemplate.from_messages(
             "Não invente números, nomes ou períodos. "
             "Se o resultado estiver vazio, diga que a consulta não encontrou registros "
             "e não complete com conhecimento externo. "
-            "Quando houver mais de um período ou grupo, compare os valores encontrados. "
+            "Inclua na resposta os valores encontrados, como quantidade, receita ou total gasto. Escreva valores decimais com vírgula. Quando houver mais de um período ou grupo, compare os valores encontrados. "
             "Se a pergunta for sobre um dia, escreva só a data, sem horário. "
-            "Quando o número for soma de valores, chame de receita. Quando for quantidade, chame de unidades vendidas.",
+            "Se a pergunta for sobre receita ou faturamento, chame a soma de valores de receita. Se for sobre quanto um cliente gastou, diga quanto ele gastou. Quando for quantidade, chame de unidades vendidas.",
         ),
         (
             "human",
@@ -302,6 +302,8 @@ def _execute(session: Session, sql: str) -> list[dict[str, Any]]:
 def _jsonable(value: Any) -> Any:
     if isinstance(value, Decimal):
         return str(value)
+    if isinstance(value, float):
+        return round(value, 2)
     if isinstance(value, datetime):
         return value.isoformat(sep=" ")
     if isinstance(value, date):
