@@ -2,7 +2,11 @@
 
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.database import get_engine
 from app.routers.sales_insights import router as sales_insights_router
@@ -29,6 +33,15 @@ app = FastAPI(
 
 app.include_router(top_products_router)
 app.include_router(sales_insights_router)
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/")
+def home() -> FileResponse:
+    """Página simples para testar os dois endpoints."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")
