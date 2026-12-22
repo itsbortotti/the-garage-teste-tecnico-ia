@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Insights de vendas</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Insights de vendas</h1>
+    <p class="lead">Faça uma pergunta sobre vendas, produtos ou clientes. A resposta só usa dados do banco.</p>
+
+    <section>
+      <h2>Pergunta</h2>
+      <form id="question-form">
+        <label for="question">Sua pergunta</label>
+        <input id="question" name="question" type="text" value="Qual foi o produto mais vendido na última semana?" maxlength="500">
+        <button type="submit">Perguntar</button>
+      </form>
+      <div class="examples">
+        <button type="button" data-question="Qual foi o produto mais vendido na última semana?">Mais vendido na última semana</button>
+        <button type="button" data-question="Qual foi o produto menos vendido na última semana?">Menos vendido na última semana</button>
+        <button type="button" data-question="Qual cliente mais comprou no último mês?">Cliente que mais comprou</button>
+        <button type="button" data-question="Qual a capital da França?">Pergunta fora do assunto</button>
+      </div>
+      <div id="insight-result" class="result" hidden></div>
+    </section>
+
+    <section>
+      <h2>5 produtos mais vendidos no último mês</h2>
+      <button type="button" id="top-button">Carregar ranking</button>
+      <div id="top-result" class="result" hidden></div>
+    </section>
+
+    <p class="links">
+      <a href="/docs">Documentação da API</a>
+    </p>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

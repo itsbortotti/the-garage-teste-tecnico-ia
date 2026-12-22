@@ -52,7 +52,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-A API sobe em `http://localhost:8000`. O Compose cria o PostgreSQL e aplica `db/script_dump_banco.sql` na primeira inicialização.
+A API sobe em `http://localhost:8000`. A página inicial permite testar os dois endpoints pelo navegador. O Compose cria o PostgreSQL e aplica `db/script_dump_banco.sql` na primeira inicialização.
 
 Por padrão `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4.1-mini`. Coloque `OPENAI_API_KEY` no `.env`.
 
