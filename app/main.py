@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.database import get_engine
+from app.routers.top_products import router as top_products_router
 from app.seed import prepare_database
 
 
@@ -24,6 +25,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+app.include_router(top_products_router)
 
 
 @app.get("/health")
