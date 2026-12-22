@@ -104,31 +104,51 @@ def _cte_names(sql: str) -> set[str]:
 
 
 def prepare_sqlite_sql(sql: str) -> str:
-    """No SQLite, ORDER BY e LIMIT antes de UNION precisam ir para uma subconsulta."""
+    """Coloca em subconsulta o lado do UNION que tem ORDER BY ou LIMIT.
+
+    O SQLite não aceita ORDER BY nem LIMIT antes de UNION. O último SELECT
+    só é envolvido quando o LIMIT dele pertence àquele lado, e não ao
+    resultado inteiro.
+    """
     branches = _split_unions(sql)
     if len(branches) < 2:
         return sql
 
-    earlier_limited = False
+    earlier_has_limit = False
     pieces: list[str] = []
     for index, (branch, connector) in enumerate(branches):
         raw = branch.strip()
-        was_wrapped = _is_wrapped(raw)
         piece = _unwrap(raw)
         is_last = index == len(branches) - 1
-        limited = _has_order_or_limit(piece)
-        wrap = False
-        if not is_last and limited:
-            wrap = True
-            earlier_limited = True
-        elif is_last and limited and (was_wrapped or earlier_limited) and _has_order_by(piece):
-            wrap = True
-        if wrap and not piece.lower().startswith("select * from ("):
+        wrap = _should_wrap_union_branch(
+            piece,
+            is_last=is_last,
+            was_wrapped=_is_wrapped(raw),
+            earlier_has_limit=earlier_has_limit,
+        )
+        if not is_last and _has_order_or_limit(piece):
+            earlier_has_limit = True
+        if wrap:
             piece = f"SELECT * FROM ({piece})"
         pieces.append(piece)
         if connector:
             pieces.append(connector)
     return " ".join(pieces)
+
+
+def _should_wrap_union_branch(
+    piece: str,
+    is_last: bool,
+    was_wrapped: bool,
+    earlier_has_limit: bool,
+) -> bool:
+    if piece.lower().startswith("select * from ("):
+        return False
+    if not _has_order_or_limit(piece):
+        return False
+    if not is_last:
+        return True
+    return (was_wrapped or earlier_has_limit) and _has_order_by(piece)
 
 
 def _has_order_by(sql: str) -> bool:

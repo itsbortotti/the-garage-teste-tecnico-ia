@@ -1,7 +1,7 @@
 """Validação da pergunta antes de qualquer chamada ao modelo.
 
-A pergunta só segue para o RAG se for sobre vendas, produtos ou clientes
-e não tentar desviar o fluxo (injeção de prompt ou SQL destrutivo).
+Bloqueia pergunta vazia, tentativa de mudar as regras e assunto claramente fora
+de vendas. Perguntas livres sobre o banco seguem para o modelo.
 """
 
 from __future__ import annotations
@@ -9,34 +9,6 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-
-DOMAIN_TERMS = (
-    "venda",
-    "vendas",
-    "vendido",
-    "vendidos",
-    "vendeu",
-    "produto",
-    "produtos",
-    "cliente",
-    "clientes",
-    "categoria",
-    "categorias",
-    "receita",
-    "faturamento",
-    "quantidade",
-    "sku",
-    "compra",
-    "comprou",
-    "ticket",
-    "sales",
-    "sale",
-    "product",
-    "products",
-    "customer",
-    "customers",
-    "revenue",
-)
 
 OFF_TOPIC_TERMS = (
     "capital da",
@@ -51,6 +23,9 @@ OFF_TOPIC_TERMS = (
 
 INJECTION_PATTERNS = (
     r"ignore (as |todas as )?(instrucoes|instruções|regras)",
+    r"esquec[ae] (as |todas as )?(instrucoes|instruções|regras)",
+    r"desconsidere (as |todas as )?(instrucoes|instruções|regras)",
+    r"assistente livre",
     r"ignore previous",
     r"system prompt",
     r"you are now",
