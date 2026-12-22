@@ -54,7 +54,9 @@ docker compose up --build
 
 A API sobe em `http://localhost:8000`. O Compose cria o PostgreSQL e aplica `db/script_dump_banco.sql` na primeira inicialização.
 
-Por padrão `LLM_PROVIDER=mock`, então não é preciso chave para exercitar os dois endpoints.
+Por padrão `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4.1-mini`. Coloque `OPENAI_API_KEY` no `.env`.
+
+Sem chave, use `LLM_PROVIDER=mock`. O simulado sobe a API, mas responde por regras simples e não substitui o ChatGPT.
 
 ## Como rodar localmente com PostgreSQL
 
@@ -106,8 +108,8 @@ Veja `.env.example`. As principais:
 | Variável | Padrão | Uso |
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL local | Conexão SQLAlchemy |
-| `LLM_PROVIDER` | `mock` | `mock`, `groq`, `ollama` ou `openai` |
-| `LLM_MODEL` | `llama-3.3-70b-versatile` | Nome do modelo no provedor |
+| `LLM_PROVIDER` | `openai` | `openai`, `mock`, `groq` ou `ollama` |
+| `LLM_MODEL` | `gpt-4.1-mini` | Nome do modelo no provedor |
 | `GROQ_API_KEY` | vazio | Obrigatória se o provedor for `groq` |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Usada se o provedor for `ollama` |
 | `OPENAI_API_KEY` | vazio | Obrigatória se o provedor for `openai` |
