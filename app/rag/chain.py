@@ -8,6 +8,7 @@ usando exclusivamente as linhas devolvidas.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -43,6 +44,8 @@ SQL_PROMPT = ChatPromptTemplate.from_messages(
             "Se a pergunta não citar semana, mês ou outra data, consulte todo o histórico. "
             "Quando a pergunta falar de cliente, devolva o nome do cliente, não só o id. "
             "Perguntas de comparação entre períodos devem devolver uma linha por período. "
+            "Quando a pergunta for sobre dias, agrupe por DATE(sale_date), não pelo horário. "
+            "Devolva a data do dia sem hora. "
             "No SQLite, não coloque ORDER BY nem LIMIT antes de UNION ou UNION ALL. "
             "Se precisar limitar cada lado, envolva cada SELECT entre parênteses, "
             "ou use subconsultas. "
@@ -74,7 +77,9 @@ ANSWER_PROMPT = ChatPromptTemplate.from_messages(
             "Não invente números, nomes ou períodos. "
             "Se o resultado estiver vazio, diga que a consulta não encontrou registros "
             "e não complete com conhecimento externo. "
-            "Quando houver mais de um período ou grupo, compare os valores encontrados.",
+            "Quando houver mais de um período ou grupo, compare os valores encontrados. "
+            "Se a pergunta for sobre um dia, escreva só a data, sem horário. "
+            "Quando o número for soma de valores, chame de receita. Quando for quantidade, chame de unidades vendidas.",
         ),
         (
             "human",
@@ -269,11 +274,8 @@ def _run_generated_sql(
     return sql, [], "Não consegui montar uma consulta válida para essa pergunta."
 
 
-
 def _include_reference_end(sql: str, reference: datetime) -> str:
     """A data de referência entra no período. Troca < pela comparação inclusiva."""
-    import re
-
     stamps = {
         reference.isoformat(sep=" "),
         reference.isoformat(),
@@ -287,7 +289,6 @@ def _include_reference_end(sql: str, reference: datetime) -> str:
             flags=re.IGNORECASE,
         )
     return sql
-
 
 
 def _execute(session: Session, sql: str) -> list[dict[str, Any]]:

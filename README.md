@@ -34,7 +34,7 @@ flowchart LR
 
 - `/top-products` é uma agregação SQLAlchemy, sem LLM.
 - `/sales-insights` valida a pergunta, pede SQL ao modelo, executa o `SELECT` e só então pede a resposta em cima das linhas.
-- Se a pergunta for fora do domínio, se o SQL for inseguro ou se a consulta não devolver linhas, a API recusa.
+- Se a pergunta for fora do domínio ou se o SQL for inseguro, a API recusa. Se a consulta não devolver linhas, ela informa que não encontrou registros.
 - "Última semana" e "último mês" usam a `sale_date` mais recente do banco, porque o dump termina em março de 2025. `REFERENCE_DATE` permite fixar outra data.
 
 Detalhes, diagramas de sequência, modelo ER e trade-offs: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
@@ -179,4 +179,4 @@ tests/
 
 ## Limitação de RAG
 
-O modelo não responde de memória. A pergunta vira SQL, o SQL é validado e executado, e a resposta só é gerada se a consulta devolver linhas. Perguntas fora do domínio de vendas são recusadas antes do modelo. O JSON devolve o SQL e as linhas usadas como evidência.
+O modelo não responde de memória. A pergunta vira SQL, o SQL é validado e executado, e a resposta usa só as linhas devolvidas. Se a consulta não encontrar registros, a API diz isso, sem inventar números. Perguntas fora do domínio e tentativas de mudar as regras da consulta são recusadas. O JSON devolve o SQL e as linhas usadas como evidência.

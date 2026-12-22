@@ -27,11 +27,11 @@ flowchart LR
 ## Como `/sales-insights` responde
 
 1. A API recebe a pergunta.
-2. Se a pergunta não for sobre vendas, produtos ou clientes, ela é recusada.
+2. Se a pergunta tentar mudar as regras, ou for um assunto claramente fora de vendas, ela é recusada. Se o modelo concluir que a pergunta não é sobre este banco, ela também é recusada.
 3. O modelo transforma a pergunta em uma consulta SQL.
 4. A API confere se essa consulta só lê dados das tabelas `products`, `customers` e `sales`.
 5. O banco executa a consulta.
-6. Se a consulta não devolver nenhuma linha, a API recusa a resposta.
+6. Se a consulta não devolver nenhuma linha, a API informa que não encontrou registros.
 7. Se devolver linhas, o modelo escreve a resposta usando só essas linhas.
 8. A resposta traz também o SQL usado e as linhas encontradas.
 
@@ -43,14 +43,14 @@ sequenceDiagram
     participant Banco
 
     Cliente->>API: pergunta
-    API->>API: recusa se não for sobre vendas
+    API->>API: recusa tentativa de mudar as regras ou assunto fora de vendas
     API->>Modelo: transforme a pergunta em SQL
     Modelo-->>API: SQL
     API->>API: aceita só leitura das tabelas de vendas
     API->>Banco: executa o SQL
     Banco-->>API: linhas
     alt não há linhas
-        API-->>Cliente: recusa, sem inventar resposta
+        API-->>Cliente: informa que não encontrou registros
     else há linhas
         API->>Modelo: responda só com estas linhas
         Modelo-->>API: resposta
@@ -109,10 +109,10 @@ Aqui a busca é uma consulta SQL. Isso combina com este banco, porque as pergunt
 
 O modelo é impedido de responder sem o banco em vários pontos:
 
-- Pergunta fora do assunto nem chega ao modelo.
+- Tentativas de mudar as regras e assuntos claramente fora de vendas são recusados antes da consulta.
 - A primeira chamada ao modelo só gera SQL.
 - SQL que altera dados, ou que lê outra tabela, é recusado.
-- Se a consulta não trouxer linhas, a resposta final não é pedida.
+- Se a consulta não trouxer linhas, a API diz que não encontrou registros e não inventa resposta.
 - A segunda chamada ao modelo recebe só as linhas encontradas.
 - Quem usa a API vê o SQL e as linhas que sustentam a resposta.
 
@@ -130,7 +130,5 @@ O modelo é impedido de responder sem o banco em vários pontos:
 
 ## Melhorias possíveis
 
-- Usar um modelo real também no Docker.
-- Tentar de novo quando o SQL gerado estiver errado.
 - Usar um usuário de banco que só possa ler.
 - Guardar a pergunta e o SQL para auditoria.
