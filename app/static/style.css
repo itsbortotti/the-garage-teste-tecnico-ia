@@ -46,8 +46,9 @@ body {
 
 main {
   max-width: 860px;
-  margin: 0;
+  margin: 0 auto;
   padding: 28px 32px 72px;
+  text-align: center;
 }
 
 .eyebrow {
@@ -60,7 +61,7 @@ main {
 }
 
 h1 {
-  margin: 0 0 12px;
+  margin: 0 auto 12px;
   max-width: 680px;
   font-size: clamp(36px, 6vw, 64px);
   line-height: 1.02;
@@ -73,7 +74,7 @@ h1 span {
 }
 
 .lead {
-  margin: 0;
+  margin: 0 auto;
   max-width: 560px;
   color: #c8c5d1;
   font-size: 18px;
@@ -81,6 +82,7 @@ h1 span {
 }
 
 section {
+  text-align: left;
   background: rgba(20, 20, 25, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
@@ -107,7 +109,15 @@ label {
   align-items: center;
 }
 
-input {
+textarea {
+  resize: none;
+  height: 52px;
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+input,
+textarea {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
@@ -119,7 +129,8 @@ input {
   border-radius: 999px;
 }
 
-input:focus {
+input:focus,
+textarea:focus {
   outline: 2px solid #8c47fa;
   border-color: transparent;
 }
@@ -142,8 +153,15 @@ button:hover {
 .examples {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   margin-top: 14px;
+}
+
+#top-button {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .examples button,
@@ -211,5 +229,68 @@ th {
   .ask {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .topbar {
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+
+  .logo {
+    height: 40px;
+  }
+
+  .topbar-link {
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  h1 {
+    font-size: 34px;
+  }
+
+  .lead {
+    font-size: 16px;
+  }
+
+  section {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+
+  input,
+  textarea {
+    font-size: 16px;
+    padding: 12px 14px;
+  }
+
+  textarea {
+    height: 76px;
+    border-radius: 18px;
+  }
+
+  .examples button {
+    width: 100%;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  pre {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-link {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  .logo {
+    height: 34px;
   }
 }
