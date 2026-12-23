@@ -7,16 +7,24 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <header class="topbar">
+    <img class="logo" src="/static/logo.svg" alt="theGarage IA">
+    <a class="topbar-link" href="/docs">Documentação da API</a>
+  </header>
+
   <main>
-    <h1>Insights de vendas</h1>
+    <p class="eyebrow">Teste técnico de IA</p>
+    <h1>Insights de vendas <span>com linguagem natural.</span></h1>
     <p class="lead">Faça uma pergunta sobre vendas, produtos ou clientes. A resposta só usa dados do banco.</p>
 
     <section>
       <h2>Pergunta</h2>
       <form id="question-form">
         <label for="question">Sua pergunta</label>
-        <input id="question" name="question" type="text" value="Qual foi o produto mais vendido na última semana?" maxlength="500">
-        <button type="submit">Perguntar</button>
+        <div class="ask">
+          <input id="question" name="question" type="text" value="Qual foi o produto mais vendido na última semana?" maxlength="500">
+          <button type="submit">Perguntar</button>
+        </div>
       </form>
       <div class="examples">
         <button type="button" data-question="Qual foi o produto mais vendido na última semana?">Mais vendido na última semana</button>
@@ -32,10 +40,6 @@
       <button type="button" id="top-button">Carregar ranking</button>
       <div id="top-result" class="result" hidden></div>
     </section>
-
-    <p class="links">
-      <a href="/docs">Documentação da API</a>
-    </p>
   </main>
   <script src="/static/app.js"></script>
 </body>
