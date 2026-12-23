@@ -4,6 +4,13 @@ const insightResult = document.getElementById("insight-result");
 const topButton = document.getElementById("top-button");
 const topResult = document.getElementById("top-result");
 
+questionInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    questionForm.requestSubmit();
+  }
+});
+
 questionForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   await askQuestion(questionInput.value);
